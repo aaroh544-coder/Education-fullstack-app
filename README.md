@@ -2,8 +2,6 @@
 
 This is a [Next.js](https://nextjs.org) project.
 
-[Continue working on v0 →](https://v0.app/chat/projects/prj_FDORaYdA4ZJp8lvZfH156NkPDRpZ)
-
 ## Getting Started
 
 First, run the development server:
