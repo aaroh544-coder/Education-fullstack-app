@@ -13,3 +13,28 @@ __v0_jsx-dev-runtime.ts
 node_modules
 .next/
 .DS_Store
+
+# Next.js export
+out/
+
+# Capacitor
+android/
+ios/
+.capacitor/
+
+# Android build artifacts
+*.apk
+*.aab
+*.jks
+build/
+.gradle/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+Thumbs.db
