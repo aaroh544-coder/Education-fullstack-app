@@ -1,4 +1,4 @@
-import { initializeApp, getApps, getApp } from "firebase/app";
+import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
 import {
   getFirestore,
   collection,
@@ -13,6 +13,7 @@ import {
   orderBy,
   Timestamp,
   addDoc,
+  Firestore,
 } from "firebase/firestore";
 import {
   getAuth,
@@ -21,6 +22,7 @@ import {
   signOut,
   onAuthStateChanged,
   User,
+  Auth,
 } from "firebase/auth";
 
 const firebaseConfig = {
@@ -32,10 +34,26 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-// Initialize Firebase
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const auth = getAuth(app);
+// Check if Firebase is configured
+const isFirebaseConfigured = Boolean(
+  firebaseConfig.apiKey &&
+  firebaseConfig.authDomain &&
+  firebaseConfig.projectId
+);
+
+// Initialize Firebase only if configured
+let app: FirebaseApp | null = null;
+let db: Firestore | null = null;
+let auth: Auth | null = null;
+
+if (isFirebaseConfigured) {
+  app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  db = getFirestore(app);
+  auth = getAuth(app);
+}
+
+// Demo mode check
+export const isDemoMode = !isFirebaseConfigured;
 
 // Types
 export type UserRole = "student" | "teacher" | "admin";
@@ -45,8 +63,8 @@ export interface UserProfile {
   email: string;
   displayName: string;
   role: UserRole;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+  createdAt: Timestamp | { seconds: number; nanoseconds: number };
+  updatedAt: Timestamp | { seconds: number; nanoseconds: number };
 }
 
 export interface Course {
@@ -55,8 +73,8 @@ export interface Course {
   description: string;
   teacherId: string;
   teacherName: string;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+  createdAt: Timestamp | { seconds: number; nanoseconds: number };
+  updatedAt: Timestamp | { seconds: number; nanoseconds: number };
 }
 
 export interface Quiz {
@@ -66,8 +84,8 @@ export interface Quiz {
   description: string;
   questions: Question[];
   timeLimit: number; // in minutes
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+  createdAt: Timestamp | { seconds: number; nanoseconds: number };
+  updatedAt: Timestamp | { seconds: number; nanoseconds: number };
 }
 
 export interface Question {
@@ -83,9 +101,9 @@ export interface Assignment {
   courseId: string;
   title: string;
   description: string;
-  dueDate: Timestamp;
+  dueDate: Timestamp | { seconds: number; nanoseconds: number };
   totalPoints: number;
-  createdAt: Timestamp;
+  createdAt: Timestamp | { seconds: number; nanoseconds: number };
 }
 
 export interface Submission {
@@ -98,8 +116,8 @@ export interface Submission {
   content?: string;
   score?: number;
   feedback?: string;
-  submittedAt: Timestamp;
-  gradedAt?: Timestamp;
+  submittedAt: Timestamp | { seconds: number; nanoseconds: number };
+  gradedAt?: Timestamp | { seconds: number; nanoseconds: number };
 }
 
 export interface Progress {
@@ -110,15 +128,183 @@ export interface Progress {
   completedAssignments: string[];
   totalScore: number;
   averageScore: number;
-  lastActivity: Timestamp;
+  lastActivity: Timestamp | { seconds: number; nanoseconds: number };
 }
 
 export interface Enrollment {
   id: string;
   studentId: string;
   courseId: string;
-  enrolledAt: Timestamp;
+  enrolledAt: Timestamp | { seconds: number; nanoseconds: number };
 }
+
+// Demo data
+const demoUsers: UserProfile[] = [
+  {
+    uid: "demo-student-1",
+    email: "student@demo.com",
+    displayName: "Demo Student",
+    role: "student",
+    createdAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+    updatedAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+  },
+  {
+    uid: "demo-teacher-1",
+    email: "teacher@demo.com",
+    displayName: "Demo Teacher",
+    role: "teacher",
+    createdAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+    updatedAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+  },
+  {
+    uid: "demo-admin-1",
+    email: "admin@demo.com",
+    displayName: "Demo Admin",
+    role: "admin",
+    createdAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+    updatedAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+  },
+];
+
+const demoCourses: Course[] = [
+  {
+    id: "course-1",
+    title: "Introduction to Web Development",
+    description: "Learn the fundamentals of HTML, CSS, and JavaScript to build modern websites.",
+    teacherId: "demo-teacher-1",
+    teacherName: "Demo Teacher",
+    createdAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+    updatedAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+  },
+  {
+    id: "course-2",
+    title: "Advanced React Patterns",
+    description: "Master advanced React concepts including hooks, context, and performance optimization.",
+    teacherId: "demo-teacher-1",
+    teacherName: "Demo Teacher",
+    createdAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+    updatedAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+  },
+  {
+    id: "course-3",
+    title: "Database Design Fundamentals",
+    description: "Learn how to design efficient and scalable database schemas.",
+    teacherId: "demo-teacher-1",
+    teacherName: "Demo Teacher",
+    createdAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+    updatedAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+  },
+];
+
+const demoQuizzes: Quiz[] = [
+  {
+    id: "quiz-1",
+    courseId: "course-1",
+    title: "HTML Basics Quiz",
+    description: "Test your knowledge of HTML fundamentals",
+    questions: [
+      {
+        id: "q1",
+        text: "What does HTML stand for?",
+        options: [
+          "Hyper Text Markup Language",
+          "High Tech Modern Language",
+          "Hyper Transfer Markup Language",
+          "Home Tool Markup Language",
+        ],
+        correctAnswer: 0,
+        points: 10,
+      },
+      {
+        id: "q2",
+        text: "Which tag is used for the largest heading?",
+        options: ["<h6>", "<heading>", "<h1>", "<head>"],
+        correctAnswer: 2,
+        points: 10,
+      },
+      {
+        id: "q3",
+        text: "Which attribute specifies an alternate text for an image?",
+        options: ["title", "src", "alt", "href"],
+        correctAnswer: 2,
+        points: 10,
+      },
+    ],
+    timeLimit: 15,
+    createdAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+    updatedAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+  },
+  {
+    id: "quiz-2",
+    courseId: "course-2",
+    title: "React Hooks Quiz",
+    description: "Test your understanding of React hooks",
+    questions: [
+      {
+        id: "q1",
+        text: "Which hook is used for side effects in React?",
+        options: ["useState", "useEffect", "useContext", "useReducer"],
+        correctAnswer: 1,
+        points: 10,
+      },
+      {
+        id: "q2",
+        text: "What does useState return?",
+        options: [
+          "Just the state value",
+          "Just the setter function",
+          "An array with state and setter",
+          "An object with state and setter",
+        ],
+        correctAnswer: 2,
+        points: 10,
+      },
+    ],
+    timeLimit: 10,
+    createdAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+    updatedAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+  },
+];
+
+const demoSubmissions: Submission[] = [
+  {
+    id: "sub-1",
+    quizId: "quiz-1",
+    studentId: "demo-student-1",
+    studentName: "Demo Student",
+    answers: [0, 2, 2],
+    score: 30,
+    submittedAt: { seconds: Date.now() / 1000 - 86400, nanoseconds: 0 },
+  },
+];
+
+const demoEnrollments: Enrollment[] = [
+  {
+    id: "enroll-1",
+    studentId: "demo-student-1",
+    courseId: "course-1",
+    enrolledAt: { seconds: Date.now() / 1000 - 604800, nanoseconds: 0 },
+  },
+  {
+    id: "enroll-2",
+    studentId: "demo-student-1",
+    courseId: "course-2",
+    enrolledAt: { seconds: Date.now() / 1000 - 432000, nanoseconds: 0 },
+  },
+];
+
+const demoProgress: Progress[] = [
+  {
+    id: "progress-1",
+    studentId: "demo-student-1",
+    courseId: "course-1",
+    completedQuizzes: ["quiz-1"],
+    completedAssignments: [],
+    totalScore: 30,
+    averageScore: 100,
+    lastActivity: { seconds: Date.now() / 1000 - 3600, nanoseconds: 0 },
+  },
+];
 
 // Auth functions
 export const registerUser = async (
@@ -127,7 +313,19 @@ export const registerUser = async (
   displayName: string,
   role: UserRole
 ): Promise<UserProfile> => {
-  const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+  if (isDemoMode) {
+    const userProfile: UserProfile = {
+      uid: `demo-${role}-${Date.now()}`,
+      email,
+      displayName,
+      role,
+      createdAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+      updatedAt: { seconds: Date.now() / 1000, nanoseconds: 0 },
+    };
+    return userProfile;
+  }
+  
+  const userCredential = await createUserWithEmailAndPassword(auth!, email, password);
   const user = userCredential.user;
 
   const userProfile: UserProfile = {
@@ -139,20 +337,41 @@ export const registerUser = async (
     updatedAt: Timestamp.now(),
   };
 
-  await setDoc(doc(db, "users", user.uid), userProfile);
+  await setDoc(doc(db!, "users", user.uid), userProfile);
   return userProfile;
 };
 
 export const loginUser = async (email: string, password: string) => {
-  return signInWithEmailAndPassword(auth, email, password);
+  if (isDemoMode) {
+    // Find demo user by email
+    const demoUser = demoUsers.find(u => u.email === email);
+    if (demoUser) {
+      return { user: { uid: demoUser.uid, email: demoUser.email } };
+    }
+    // Allow any login in demo mode
+    const role = email.includes("admin") ? "admin" : email.includes("teacher") ? "teacher" : "student";
+    return { 
+      user: { 
+        uid: `demo-${role}-${Date.now()}`, 
+        email 
+      } 
+    };
+  }
+  return signInWithEmailAndPassword(auth!, email, password);
 };
 
 export const logoutUser = async () => {
-  return signOut(auth);
+  if (isDemoMode) {
+    return;
+  }
+  return signOut(auth!);
 };
 
 export const getUserProfile = async (uid: string): Promise<UserProfile | null> => {
-  const docRef = doc(db, "users", uid);
+  if (isDemoMode) {
+    return demoUsers.find(u => u.uid === uid) || null;
+  }
+  const docRef = doc(db!, "users", uid);
   const docSnap = await getDoc(docRef);
   if (docSnap.exists()) {
     return docSnap.data() as UserProfile;
@@ -161,7 +380,8 @@ export const getUserProfile = async (uid: string): Promise<UserProfile | null> =
 };
 
 export const updateUserRole = async (uid: string, role: UserRole) => {
-  const docRef = doc(db, "users", uid);
+  if (isDemoMode) return;
+  const docRef = doc(db!, "users", uid);
   await updateDoc(docRef, { role, updatedAt: Timestamp.now() });
 };
 
@@ -172,7 +392,10 @@ export const createCourse = async (
   teacherId: string,
   teacherName: string
 ): Promise<string> => {
-  const courseRef = await addDoc(collection(db, "courses"), {
+  if (isDemoMode) {
+    return `course-${Date.now()}`;
+  }
+  const courseRef = await addDoc(collection(db!, "courses"), {
     title,
     description,
     teacherId,
@@ -184,14 +407,20 @@ export const createCourse = async (
 };
 
 export const getCourses = async (): Promise<Course[]> => {
-  const q = query(collection(db, "courses"), orderBy("createdAt", "desc"));
+  if (isDemoMode) {
+    return demoCourses;
+  }
+  const q = query(collection(db!, "courses"), orderBy("createdAt", "desc"));
   const snapshot = await getDocs(q);
   return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Course));
 };
 
 export const getCoursesByTeacher = async (teacherId: string): Promise<Course[]> => {
+  if (isDemoMode) {
+    return demoCourses.filter(c => c.teacherId === teacherId);
+  }
   const q = query(
-    collection(db, "courses"),
+    collection(db!, "courses"),
     where("teacherId", "==", teacherId),
     orderBy("createdAt", "desc")
   );
@@ -200,7 +429,10 @@ export const getCoursesByTeacher = async (teacherId: string): Promise<Course[]> 
 };
 
 export const getCourse = async (courseId: string): Promise<Course | null> => {
-  const docRef = doc(db, "courses", courseId);
+  if (isDemoMode) {
+    return demoCourses.find(c => c.id === courseId) || null;
+  }
+  const docRef = doc(db!, "courses", courseId);
   const docSnap = await getDoc(docRef);
   if (docSnap.exists()) {
     return { id: docSnap.id, ...docSnap.data() } as Course;
@@ -209,12 +441,14 @@ export const getCourse = async (courseId: string): Promise<Course | null> => {
 };
 
 export const updateCourse = async (courseId: string, data: Partial<Course>) => {
-  const docRef = doc(db, "courses", courseId);
+  if (isDemoMode) return;
+  const docRef = doc(db!, "courses", courseId);
   await updateDoc(docRef, { ...data, updatedAt: Timestamp.now() });
 };
 
 export const deleteCourse = async (courseId: string) => {
-  await deleteDoc(doc(db, "courses", courseId));
+  if (isDemoMode) return;
+  await deleteDoc(doc(db!, "courses", courseId));
 };
 
 // Quiz functions
@@ -225,7 +459,10 @@ export const createQuiz = async (
   questions: Question[],
   timeLimit: number
 ): Promise<string> => {
-  const quizRef = await addDoc(collection(db, "quizzes"), {
+  if (isDemoMode) {
+    return `quiz-${Date.now()}`;
+  }
+  const quizRef = await addDoc(collection(db!, "quizzes"), {
     courseId,
     title,
     description,
@@ -238,8 +475,11 @@ export const createQuiz = async (
 };
 
 export const getQuizzesByCourse = async (courseId: string): Promise<Quiz[]> => {
+  if (isDemoMode) {
+    return demoQuizzes.filter(q => q.courseId === courseId);
+  }
   const q = query(
-    collection(db, "quizzes"),
+    collection(db!, "quizzes"),
     where("courseId", "==", courseId),
     orderBy("createdAt", "desc")
   );
@@ -247,8 +487,20 @@ export const getQuizzesByCourse = async (courseId: string): Promise<Quiz[]> => {
   return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Quiz));
 };
 
+export const getAllQuizzes = async (): Promise<Quiz[]> => {
+  if (isDemoMode) {
+    return demoQuizzes;
+  }
+  const q = query(collection(db!, "quizzes"), orderBy("createdAt", "desc"));
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Quiz));
+};
+
 export const getQuiz = async (quizId: string): Promise<Quiz | null> => {
-  const docRef = doc(db, "quizzes", quizId);
+  if (isDemoMode) {
+    return demoQuizzes.find(q => q.id === quizId) || null;
+  }
+  const docRef = doc(db!, "quizzes", quizId);
   const docSnap = await getDoc(docRef);
   if (docSnap.exists()) {
     return { id: docSnap.id, ...docSnap.data() } as Quiz;
@@ -257,12 +509,14 @@ export const getQuiz = async (quizId: string): Promise<Quiz | null> => {
 };
 
 export const updateQuiz = async (quizId: string, data: Partial<Quiz>) => {
-  const docRef = doc(db, "quizzes", quizId);
+  if (isDemoMode) return;
+  const docRef = doc(db!, "quizzes", quizId);
   await updateDoc(docRef, { ...data, updatedAt: Timestamp.now() });
 };
 
 export const deleteQuiz = async (quizId: string) => {
-  await deleteDoc(doc(db, "quizzes", quizId));
+  if (isDemoMode) return;
+  await deleteDoc(doc(db!, "quizzes", quizId));
 };
 
 // Assignment functions
@@ -273,7 +527,10 @@ export const createAssignment = async (
   dueDate: Date,
   totalPoints: number
 ): Promise<string> => {
-  const assignmentRef = await addDoc(collection(db, "assignments"), {
+  if (isDemoMode) {
+    return `assignment-${Date.now()}`;
+  }
+  const assignmentRef = await addDoc(collection(db!, "assignments"), {
     courseId,
     title,
     description,
@@ -285,8 +542,11 @@ export const createAssignment = async (
 };
 
 export const getAssignmentsByCourse = async (courseId: string): Promise<Assignment[]> => {
+  if (isDemoMode) {
+    return [];
+  }
   const q = query(
-    collection(db, "assignments"),
+    collection(db!, "assignments"),
     where("courseId", "==", courseId),
     orderBy("dueDate", "asc")
   );
@@ -295,7 +555,8 @@ export const getAssignmentsByCourse = async (courseId: string): Promise<Assignme
 };
 
 export const getAssignment = async (assignmentId: string): Promise<Assignment | null> => {
-  const docRef = doc(db, "assignments", assignmentId);
+  if (isDemoMode) return null;
+  const docRef = doc(db!, "assignments", assignmentId);
   const docSnap = await getDoc(docRef);
   if (docSnap.exists()) {
     return { id: docSnap.id, ...docSnap.data() } as Assignment;
@@ -304,7 +565,8 @@ export const getAssignment = async (assignmentId: string): Promise<Assignment | 
 };
 
 export const deleteAssignment = async (assignmentId: string) => {
-  await deleteDoc(doc(db, "assignments", assignmentId));
+  if (isDemoMode) return;
+  await deleteDoc(doc(db!, "assignments", assignmentId));
 };
 
 // Submission functions
@@ -315,7 +577,10 @@ export const submitQuiz = async (
   answers: number[],
   score: number
 ): Promise<string> => {
-  const submissionRef = await addDoc(collection(db, "submissions"), {
+  if (isDemoMode) {
+    return `submission-${Date.now()}`;
+  }
+  const submissionRef = await addDoc(collection(db!, "submissions"), {
     quizId,
     studentId,
     studentName,
@@ -332,7 +597,10 @@ export const submitAssignment = async (
   studentName: string,
   content: string
 ): Promise<string> => {
-  const submissionRef = await addDoc(collection(db, "submissions"), {
+  if (isDemoMode) {
+    return `submission-${Date.now()}`;
+  }
+  const submissionRef = await addDoc(collection(db!, "submissions"), {
     assignmentId,
     studentId,
     studentName,
@@ -343,8 +611,11 @@ export const submitAssignment = async (
 };
 
 export const getSubmissionsByStudent = async (studentId: string): Promise<Submission[]> => {
+  if (isDemoMode) {
+    return demoSubmissions.filter(s => s.studentId === studentId);
+  }
   const q = query(
-    collection(db, "submissions"),
+    collection(db!, "submissions"),
     where("studentId", "==", studentId),
     orderBy("submittedAt", "desc")
   );
@@ -353,8 +624,11 @@ export const getSubmissionsByStudent = async (studentId: string): Promise<Submis
 };
 
 export const getSubmissionsByQuiz = async (quizId: string): Promise<Submission[]> => {
+  if (isDemoMode) {
+    return demoSubmissions.filter(s => s.quizId === quizId);
+  }
   const q = query(
-    collection(db, "submissions"),
+    collection(db!, "submissions"),
     where("quizId", "==", quizId),
     orderBy("submittedAt", "desc")
   );
@@ -363,8 +637,9 @@ export const getSubmissionsByQuiz = async (quizId: string): Promise<Submission[]
 };
 
 export const getSubmissionsByAssignment = async (assignmentId: string): Promise<Submission[]> => {
+  if (isDemoMode) return [];
   const q = query(
-    collection(db, "submissions"),
+    collection(db!, "submissions"),
     where("assignmentId", "==", assignmentId),
     orderBy("submittedAt", "desc")
   );
@@ -373,7 +648,8 @@ export const getSubmissionsByAssignment = async (assignmentId: string): Promise<
 };
 
 export const gradeSubmission = async (submissionId: string, score: number, feedback: string) => {
-  const docRef = doc(db, "submissions", submissionId);
+  if (isDemoMode) return;
+  const docRef = doc(db!, "submissions", submissionId);
   await updateDoc(docRef, {
     score,
     feedback,
@@ -383,7 +659,10 @@ export const gradeSubmission = async (submissionId: string, score: number, feedb
 
 // Enrollment functions
 export const enrollStudent = async (studentId: string, courseId: string): Promise<string> => {
-  const enrollmentRef = await addDoc(collection(db, "enrollments"), {
+  if (isDemoMode) {
+    return `enrollment-${Date.now()}`;
+  }
+  const enrollmentRef = await addDoc(collection(db!, "enrollments"), {
     studentId,
     courseId,
     enrolledAt: Timestamp.now(),
@@ -392,20 +671,29 @@ export const enrollStudent = async (studentId: string, courseId: string): Promis
 };
 
 export const getEnrollmentsByStudent = async (studentId: string): Promise<Enrollment[]> => {
-  const q = query(collection(db, "enrollments"), where("studentId", "==", studentId));
+  if (isDemoMode) {
+    return demoEnrollments.filter(e => e.studentId === studentId);
+  }
+  const q = query(collection(db!, "enrollments"), where("studentId", "==", studentId));
   const snapshot = await getDocs(q);
   return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Enrollment));
 };
 
 export const getEnrollmentsByCourse = async (courseId: string): Promise<Enrollment[]> => {
-  const q = query(collection(db, "enrollments"), where("courseId", "==", courseId));
+  if (isDemoMode) {
+    return demoEnrollments.filter(e => e.courseId === courseId);
+  }
+  const q = query(collection(db!, "enrollments"), where("courseId", "==", courseId));
   const snapshot = await getDocs(q);
   return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Enrollment));
 };
 
 export const isEnrolled = async (studentId: string, courseId: string): Promise<boolean> => {
+  if (isDemoMode) {
+    return demoEnrollments.some(e => e.studentId === studentId && e.courseId === courseId);
+  }
   const q = query(
-    collection(db, "enrollments"),
+    collection(db!, "enrollments"),
     where("studentId", "==", studentId),
     where("courseId", "==", courseId)
   );
@@ -414,8 +702,9 @@ export const isEnrolled = async (studentId: string, courseId: string): Promise<b
 };
 
 export const unenrollStudent = async (studentId: string, courseId: string) => {
+  if (isDemoMode) return;
   const q = query(
-    collection(db, "enrollments"),
+    collection(db!, "enrollments"),
     where("studentId", "==", studentId),
     where("courseId", "==", courseId)
   );
@@ -427,15 +716,18 @@ export const unenrollStudent = async (studentId: string, courseId: string) => {
 
 // Progress functions
 export const getProgress = async (studentId: string, courseId: string): Promise<Progress | null> => {
+  if (isDemoMode) {
+    return demoProgress.find(p => p.studentId === studentId && p.courseId === courseId) || null;
+  }
   const q = query(
-    collection(db, "progress"),
+    collection(db!, "progress"),
     where("studentId", "==", studentId),
     where("courseId", "==", courseId)
   );
   const snapshot = await getDocs(q);
   if (!snapshot.empty) {
-    const doc = snapshot.docs[0];
-    return { id: doc.id, ...doc.data() } as Progress;
+    const progressDoc = snapshot.docs[0];
+    return { id: progressDoc.id, ...progressDoc.data() } as Progress;
   }
   return null;
 };
@@ -445,15 +737,16 @@ export const updateProgress = async (
   courseId: string,
   data: Partial<Progress>
 ) => {
+  if (isDemoMode) return;
   const q = query(
-    collection(db, "progress"),
+    collection(db!, "progress"),
     where("studentId", "==", studentId),
     where("courseId", "==", courseId)
   );
   const snapshot = await getDocs(q);
 
   if (snapshot.empty) {
-    await addDoc(collection(db, "progress"), {
+    await addDoc(collection(db!, "progress"), {
       studentId,
       courseId,
       completedQuizzes: [],
@@ -470,26 +763,44 @@ export const updateProgress = async (
 };
 
 export const getAllProgressByStudent = async (studentId: string): Promise<Progress[]> => {
-  const q = query(collection(db, "progress"), where("studentId", "==", studentId));
+  if (isDemoMode) {
+    return demoProgress.filter(p => p.studentId === studentId);
+  }
+  const q = query(collection(db!, "progress"), where("studentId", "==", studentId));
   const snapshot = await getDocs(q);
   return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Progress));
 };
 
 // Admin functions
 export const getAllUsers = async (): Promise<UserProfile[]> => {
-  const snapshot = await getDocs(collection(db, "users"));
+  if (isDemoMode) {
+    return demoUsers;
+  }
+  const snapshot = await getDocs(collection(db!, "users"));
   return snapshot.docs.map((doc) => doc.data() as UserProfile);
 };
 
 export const deleteUser = async (uid: string) => {
-  await deleteDoc(doc(db, "users", uid));
+  if (isDemoMode) return;
+  await deleteDoc(doc(db!, "users", uid));
 };
 
 export const getStats = async () => {
-  const usersSnapshot = await getDocs(collection(db, "users"));
-  const coursesSnapshot = await getDocs(collection(db, "courses"));
-  const quizzesSnapshot = await getDocs(collection(db, "quizzes"));
-  const submissionsSnapshot = await getDocs(collection(db, "submissions"));
+  if (isDemoMode) {
+    return {
+      totalUsers: demoUsers.length,
+      students: demoUsers.filter(u => u.role === "student").length,
+      teachers: demoUsers.filter(u => u.role === "teacher").length,
+      admins: demoUsers.filter(u => u.role === "admin").length,
+      totalCourses: demoCourses.length,
+      totalQuizzes: demoQuizzes.length,
+      totalSubmissions: demoSubmissions.length,
+    };
+  }
+  const usersSnapshot = await getDocs(collection(db!, "users"));
+  const coursesSnapshot = await getDocs(collection(db!, "courses"));
+  const quizzesSnapshot = await getDocs(collection(db!, "quizzes"));
+  const submissionsSnapshot = await getDocs(collection(db!, "submissions"));
 
   const users = usersSnapshot.docs.map((doc) => doc.data() as UserProfile);
   const students = users.filter((u) => u.role === "student").length;

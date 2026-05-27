@@ -8,6 +8,7 @@ import {
   deleteCourse,
   Course,
 } from "@/lib/firebase";
+import { formatDate } from "@/lib/date-utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -208,7 +209,7 @@ export default function TeacherCoursesPage() {
                   <div className="min-w-0">
                     <CardTitle className="text-lg truncate">{course.title}</CardTitle>
                     <CardDescription className="text-xs">
-                      Created {course.createdAt.toDate().toLocaleDateString()}
+                      Created {formatDate(course.createdAt)}
                     </CardDescription>
                   </div>
                 </div>

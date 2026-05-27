@@ -11,6 +11,7 @@ import {
   Progress,
   Submission,
 } from "@/lib/firebase";
+import { formatDate } from "@/lib/date-utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -276,7 +277,7 @@ export default function StudentDashboard() {
                       <p className="font-medium">Quiz Submission</p>
                       <div className="flex items-center gap-1 text-sm text-muted-foreground">
                         <Calendar className="h-3 w-3" />
-                        {submission.submittedAt.toDate().toLocaleDateString()}
+                        {formatDate(submission.submittedAt)}
                       </div>
                     </div>
                     {submission.feedback && (

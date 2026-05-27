@@ -11,6 +11,7 @@ import {
   Submission,
   Course,
 } from "@/lib/firebase";
+import { toDate } from "@/lib/date-utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   TrendingUp,
@@ -253,8 +254,8 @@ export default function StudentProgressPage() {
                   <div className="flex-1 min-w-0">
                     <p className="font-medium">Quiz Submission</p>
                     <p className="text-sm text-muted-foreground">
-                      {submission.submittedAt.toDate().toLocaleDateString()} at{" "}
-                      {submission.submittedAt.toDate().toLocaleTimeString([], {
+                      {toDate(submission.submittedAt).toLocaleDateString()} at{" "}
+                      {toDate(submission.submittedAt).toLocaleTimeString([], {
                         hour: "2-digit",
                         minute: "2-digit",
                       })}

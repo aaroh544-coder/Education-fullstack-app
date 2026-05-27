@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/auth-context";
 import { getStats, getAllUsers, getCourses, UserProfile, Course } from "@/lib/firebase";
+import { toMillis } from "@/lib/date-utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -52,7 +53,7 @@ export default function AdminDashboard() {
 
         const users = await getAllUsers();
         setRecentUsers(
-          users.sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis()).slice(0, 5)
+          users.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt)).slice(0, 5)
         );
 
         const courses = await getCourses();

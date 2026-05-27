@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getAllUsers, updateUserRole, deleteUser, UserProfile, UserRole } from "@/lib/firebase";
+import { toMillis, formatDate } from "@/lib/date-utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -123,7 +124,7 @@ export default function AdminUsersPage() {
         return false;
       return true;
     })
-    .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+    .sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
 
   if (loading) {
     return (
@@ -256,7 +257,7 @@ export default function AdminUsersPage() {
                     <span className="capitalize font-medium">{user.role}</span>
                   </div>
                   <div className="text-sm text-muted-foreground hidden sm:block">
-                    {user.createdAt.toDate().toLocaleDateString()}
+                    {formatDate(user.createdAt)}
                   </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>

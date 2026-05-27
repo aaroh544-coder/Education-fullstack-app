@@ -7,9 +7,9 @@ import {
   getQuizzesByCourse,
   getSubmissionsByQuiz,
   Course,
-  Quiz,
   Submission,
 } from "@/lib/firebase";
+import { toMillis, formatDate } from "@/lib/date-utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -77,7 +77,7 @@ export default function TeacherDashboard() {
 
         setRecentSubmissions(
           allSubmissions
-            .sort((a, b) => b.submittedAt.toMillis() - a.submittedAt.toMillis())
+            .sort((a, b) => toMillis(b.submittedAt) - toMillis(a.submittedAt))
             .slice(0, 5)
         );
       } catch (error) {
@@ -252,7 +252,7 @@ export default function TeacherDashboard() {
                     <div className="flex-1 min-w-0">
                       <p className="font-medium truncate">{submission.studentName}</p>
                       <p className="text-sm text-muted-foreground">
-                        {submission.submittedAt.toDate().toLocaleDateString()}
+                        {formatDate(submission.submittedAt)}
                       </p>
                     </div>
                     <div className="text-right">

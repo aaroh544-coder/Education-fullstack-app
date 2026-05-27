@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getCourses, deleteCourse, Course } from "@/lib/firebase";
+import { formatDate } from "@/lib/date-utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -126,7 +127,7 @@ export default function AdminCoursesPage() {
                   {course.description || "No description provided"}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Created {course.createdAt.toDate().toLocaleDateString()}
+                  Created {formatDate(course.createdAt)}
                 </p>
               </CardContent>
             </Card>
